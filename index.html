@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fathom — Solana Signal Scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --abyss: #0A1018;
+    --panel: #131C2B;
+    --panel-alt: #182238;
+    --line: #24314A;
+    --signal: #E8963C;
+    --kelp: #5FBFA0;
+    --alert: #E2584A;
+    --fog: #8996AB;
+    --paper: #ECEEF2;
+    --font-display: "Space Grotesk", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--abyss);
+    color: var(--paper);
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+  a { color: var(--kelp); }
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* ---------- nav ---------- */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: rgba(10, 16, 24, 0.92);
+    backdrop-filter: blur(6px);
+    z-index: 10;
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .wordmark span.tag {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--fog);
+    letter-spacing: 0;
+  }
+  .status {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--fog);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--kelp);
+  }
+  .dot.pulse { animation: pulse 2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .dot.pulse { animation: none; } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ---------- hero ---------- */
+  .hero {
+    padding: 56px 28px 40px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+    max-width: 14ch;
+  }
+  .hero h1 .accent { color: var(--signal); }
+  .hero p.lede {
+    color: var(--fog);
+    font-size: 15px;
+    max-width: 52ch;
+    margin: 0 0 32px;
+  }
+
+  .wave-wrap { margin: 8px 0 32px; }
+  .wave-wrap svg { width: 100%; height: auto; display: block; }
+  .wave-path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .wave-onchain { stroke: var(--signal); }
+  .wave-social { stroke: var(--kelp); }
+  .wave-draw {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    animation: draw 1.8s ease-out forwards;
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wave-draw { animation: none; stroke-dashoffset: 0; }
+  }
+  .wave-legend {
+    display: flex;
+    gap: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fog);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: -8px;
+  }
+  .wave-legend .swatch {
+    display: inline-block;
+    width: 10px; height: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 18px;
+    min-width: 140px;
+  }
+  .stat-chip .value {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .stat-chip .label {
+    font-size: 11px;
+    color: var(--fog);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 2px;
+  }
+
+  /* ---------- filters ---------- */
+  .filters {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 28px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--fog);
+    flex-wrap: wrap;
+  }
+  .filters label { display: flex; align-items: center; gap: 8px; }
+  .filters select {
+    background: var(--panel-alt);
+    color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+  .filters input[type="checkbox"] { accent-color: var(--signal); }
+  .count { margin-left: auto; font-family: var(--font-mono); color: var(--fog); }
+
+  /* ---------- table ---------- */
+  .table-wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px 60px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th {
+    color: var(--fog);
+    font-weight: 500;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    position: sticky;
+    top: 66px;
+    background: var(--abyss);
+  }
+  tbody tr:hover { background: var(--panel); }
+  td.mono, th.mono { font-family: var(--font-mono); }
+  .score { font-weight: 600; font-family: var(--font-mono); }
+  .social-badge {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--kelp);
+    border: 1px solid var(--kelp);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .flag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--alert);
+    color: var(--alert);
+    margin: 2px 4px 2px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .empty, .error {
+    padding: 60px 24px;
+    color: var(--fog);
+    text-align: center;
+    font-size: 14px;
+  }
+  footer {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 28px 48px;
+    color: var(--fog);
+    font-size: 12px;
+    border-top: 1px solid var(--line);
+  }
+  footer p { max-width: 70ch; margin: 0 0 8px; }
+  .social-note {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <nav>
+    <div class="wordmark">FATHOM <span class="tag">signal beneath the noise</span></div>
+    <div class="status"><span class="dot pulse"></span><span id="updated">connecting…</span></div>
+  </nav>
+
+  <section class="hero">
+    <h1>Where <span class="accent">on-chain signal</span> meets social noise</h1>
+    <p class="lede">
+      A live Solana scanner that verifies mint and freeze authority on-chain, blends it with
+      market activity, and — when connected — a social buzz reading. Read-only. No wallet, no trades.
+    </p>
+
+    <div class="wave-wrap" aria-hidden="true">
+      <svg viewBox="0 0 900 90" preserveAspectRatio="none">
+        <path class="wave-path wave-onchain wave-draw" d="M0,45 C60,10 120,80 180,45 C240,10 300,80 360,45 C400,20 420,45 450,45" />
+        <path class="wave-path wave-social wave-draw" d="M900,45 C840,80 780,10 720,45 C660,80 600,10 540,45 C500,70 480,45 450,45" />
+      </svg>
+    </div>
+    <div class="wave-legend">
+      <span><span class="swatch" style="background: var(--signal)"></span>on-chain + market</span>
+      <span><span class="swatch" style="background: var(--kelp)"></span>social buzz</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-chip"><div class="value" id="statCount">—</div><div class="label">tokens tracked</div></div>
+      <div class="stat-chip"><div class="value" id="statAvg">—</div><div class="label">avg score</div></div>
+      <div class="stat-chip"><div class="value" id="statSocial">—</div><div class="label">social layer</div></div>
+    </div>
+  </section>
+
+  <div class="filters">
+    <label>
+      Max market cap
+      <select id="maxMcap">
+        <option value="50000">Under $50K</option>
+        <option value="250000" selected>Under $250K</option>
+        <option value="1000000">Under $1M</option>
+        <option value="10000000">Under $10M</option>
+        <option value="0">No limit</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="hideFlagged" /> Hide flagged</label>
+    <label><input type="checkbox" id="socialOnly" /> Social buzz only</label>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="table-wrap">
+    <div id="content" class="empty">Loading live data…</div>
+  </div>
+
+  <footer>
+    <p>
+      Read-only. Mint/freeze authority are verified live on-chain via Solana RPC. Score blends that with
+      a local market heuristic (liquidity + volume + activity + momentum) and, when available, a social
+      buzz reading. Liquidity-lock status isn't checked yet. Flags are automated warnings, not certainty —
+      always verify a token yourself before acting on it.
+    </p>
+    <div class="social-note" id="socialNote"></div>
+  </footer>
+
+  <script>
+    let latestTokens = [];
+    let socialEnabled = false;
+
+    function fmtMcap(fdv) {
+      if (fdv === null || fdv === undefined) return '<span style="color:var(--fog)">—</span>';
+      if (fdv >= 1_000_000) return "$" + (fdv / 1_000_000).toFixed(2) + "M";
+      if (fdv >= 1_000) return "$" + Math.round(fdv / 1000) + "K";
+      return "$" + Math.round(fdv);
+    }
+
+    function authIcon(revoked, verified) {
+      if (!verified) return '<span title="Could not verify on-chain" style="color:var(--fog)">?</span>';
+      return revoked
+        ? '<span title="Revoked" style="color:var(--kelp)">✓</span>'
+        : '<span title="Still active — deployer retains control" style="color:var(--alert)">✕</span>';
+    }
+
+    function socialCell(t) {
+      if (!socialEnabled) return '<span style="color:var(--fog)">—</span>';
+      if (t.galaxyScore === null) return '<span style="color:var(--fog)">n/a</span>';
+      return `<span class="social-badge">${t.galaxyScore}</span>`;
+    }
+
+    function render() {
+      const maxMcap = Number(document.getElementById("maxMcap").value);
+      const hideFlagged = document.getElementById("hideFlagged").checked;
+      const socialOnly = document.getElementById("socialOnly").checked;
+
+      let tokens = latestTokens.filter(t => {
+        if (maxMcap > 0) {
+          if (t.fdv === null || t.fdv === undefined || t.fdv > maxMcap) return false;
+        }
+        if (hideFlagged && t.flags.length > 0) return false;
+        if (socialOnly && (!socialEnabled || t.galaxyScore === null)) return false;
+        return true;
+      });
+
+      document.getElementById("count").textContent = tokens.length + " shown";
+
+      if (!tokens.length) {
+        document.getElementById("content").innerHTML =
+          '<div class="empty">Nothing matches these filters right now. Try loosening them.</div>';
+        return;
+      }
+
+      const rows = tokens.map(t => `
+        <tr>
+          <td class="mono"><strong>$${t.symbol}</strong></td>
+          <td class="mono">$${Number(t.priceUsd).toPrecision(4)}</td>
+          <td class="mono" style="color: ${t.priceChange24h >= 0 ? 'var(--kelp)' : 'var(--alert)'}">
+            ${t.priceChange24h.toFixed(1)}%
+          </td>
+          <td class="mono">${fmtMcap(t.fdv)}</td>
+          <td class="mono">$${Math.round(t.liquidityUsd).toLocaleString()}</td>
+          <td class="mono">$${Math.round(t.volume24h).toLocaleString()}</td>
+          <td class="mono" style="text-align:center">${authIcon(t.mintAuthorityRevoked, t.authorityVerified)}</td>
+          <td class="mono" style="text-align:center">${authIcon(t.freezeAuthorityRevoked, t.authorityVerified)}</td>
+          <td style="text-align:center">${socialCell(t)}</td>
+          <td class="score" style="color: ${t.score >= 70 ? 'var(--kelp)' : t.score >= 45 ? 'var(--signal)' : 'var(--alert)'}">
+            ${t.score}
+          </td>
+          <td>${t.flags.map(f => `<span class="flag">${f}</span>`).join("")}</td>
+          <td><a href="${t.dexUrl}" target="_blank" rel="noopener">view ↗</a></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>token</th><th class="mono">price</th><th class="mono">24h</th>
+              <th class="mono">mcap</th><th class="mono">liquidity</th><th class="mono">volume</th>
+              <th class="mono">mint ✓</th><th class="mono">freeze ✓</th><th>social</th>
+              <th class="mono">score</th><th>flags</th><th></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/tokens");
+        const data = await res.json();
+        if (data.error) throw new Error(data.detail || data.error);
+
+        document.getElementById("updated").textContent =
+          "live · updated " + new Date(data.updatedAt).toLocaleTimeString();
+
+        latestTokens = data.tokens ?? [];
+        socialEnabled = Boolean(data.socialEnabled);
+
+        document.getElementById("statCount").textContent = latestTokens.length;
+        const avg = latestTokens.length
+          ? Math.round(latestTokens.reduce((s, t) => s + t.score, 0) / latestTokens.length)
+          : "—";
+        document.getElementById("statAvg").textContent = avg;
+        document.getElementById("statSocial").textContent = socialEnabled ? "connected" : "not connected";
+
+        const note = document.getElementById("socialNote");
+        note.textContent = socialEnabled
+          ? "Social layer connected via LunarCrush. Matched by ticker symbol, not verified contract — collisions are possible on common names."
+          : "Social layer not connected. Set LUNARCRUSH_API_KEY (free key from lunarcrush.com/developers) to enable social buzz scoring.";
+
+        render();
+      } catch (err) {
+        document.getElementById("content").innerHTML =
+          '<div class="error">Could not load data: ' + err.message + '</div>';
+      }
+    }
+
+    document.getElementById("maxMcap").addEventListener("change", render);
+    document.getElementById("hideFlagged").addEventListener("change", render);
+    document.getElementById("socialOnly").addEventListener("change", render);
+
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

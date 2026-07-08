@@ -1,0 +1,13 @@
+{
+  "name": "fathom-live",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Live Solana scanner — on-chain safety checks + social buzz signal, read-only",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "@solana/web3.js": "^1.95.3"
+  }
+}
